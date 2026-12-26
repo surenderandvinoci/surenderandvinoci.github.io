@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- ============ 1. EDIT: what people see when you share the link (WhatsApp etc.) ============ -->
+<title>Maya and Leo are getting married</title>
+<meta property="og:title" content="Maya and Leo are getting married">
+<meta property="og:description" content="Saturday, 12 June 2027 in Lisbon. Open for the invitation, map and RSVP.">
+
+<!-- ============ 2. EDIT: your wedding details. Keep the "quotes" and commas. ============ -->
+<script>
+const WEDDING = {
+  name1: "Maya",
+  name2: "Leo",
+  invite: "Together with our families, we invite you to celebrate our wedding",
+  date: "Saturday, 12 June 2027",
+  time: "4:00 in the afternoon",
+
+  venue: "Jardim da Estrela",
+  address: "Praça da Estrela, Lisbon",
+  // In Google Maps, right-click your venue to copy these two numbers
+  latitude: 38.7143,
+  longitude: -9.1597,
+
+  city: "Lisbon",
+  cityText: "Come early or stay on a few days. We would love you to see the city while you are here.",
+  youtubeLink: "",      // e.g. "https://www.youtube.com/watch?v=..."
+
+  rsvpText: "Please reply by 1 May 2027 so we can save you a seat.",
+  googleFormLink: ""    // e.g. "https://forms.gle/..."
+};
+</script>
+<!-- ============ Nothing below here needs editing ============ -->
+
+<meta name="theme-color" content="#F8C6CF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23C8264F' d='M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Elsie+Swash+Caps:wght@900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --ink:#2A2357; --berry:#B81F4B; --lamp:#FFE9A8;
+  --sky:#F8C6CF; --back:#8FC1A9; --front:#2F7A68;
+  --display:"Elsie Swash Caps",Georgia,serif;
+  --body:"Alegreya Sans","Trebuchet MS",sans-serif;
+  --nav:calc(60px + env(safe-area-inset-bottom));
+  --hill:clamp(90px,16vh,180px);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font:500 1.2rem/1.45 var(--body);-webkit-text-size-adjust:100%}
+a,button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+
+/* The scene behind everything: one day, crossing four screens */
+.scene{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.orb{position:absolute;left:0;top:0;width:min(58vw,44vh);aspect-ratio:1;border-radius:50%;will-change:transform}
+.stars{position:absolute;inset:0;width:100%;height:70%;opacity:0}
+.land{position:absolute;left:0;bottom:0;width:400%;height:calc(var(--hill) + var(--nav));will-change:transform}
+.land.b{height:calc(var(--hill)*1.35 + var(--nav));width:300%}
+.land.b path{fill:var(--back)} .land.f path{fill:var(--front)}
+.props{position:absolute;inset:0;width:400%;will-change:transform}
+.props svg{position:absolute;transform:translateX(-50%);overflow:visible}
+
+/* Carousel */
+.track{position:relative;height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top) + 5vh) 24px calc(var(--nav) + 20px);display:flex;flex-direction:column;align-items:center;text-align:center}
+.slide>*{flex-shrink:0;max-width:30rem}
+h1,h2{font-family:var(--display);font-weight:900;line-height:1;text-wrap:balance}
+h2{font-size:clamp(2.4rem,11vw,3.6rem)}
+p{text-wrap:pretty}
+.slide h2+p{margin-top:.7rem}
+
+.invite p.lead{max-width:19rem}
+h1{max-width:none!important;margin:3.5vh 0 3vh;font-size:6rem;line-height:.86}
+h1 span{display:block;white-space:nowrap}
+h1 .amp{font-size:.52em;line-height:1.05;color:var(--berry)}
+.when{font-weight:700;font-size:1.45rem;line-height:1.25}
+
+.frame{width:100%;margin-top:3vh;background:#fff;padding:8px;border-radius:4px}
+#map{height:min(43vh,400px);background:#DCE9E4;font-family:var(--body);z-index:0;position:relative}
+.pin{color:var(--berry)}
+.mapfail{position:absolute;inset:0;display:grid;place-items:center;padding:24px}
+.actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:8px 26px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.plain{background:#fff;color:var(--ink)}
+@media (hover:hover) and (pointer:fine){#mapmove{display:none}}
+
+.video{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;text-decoration:none;background:var(--ink);color:#fff}
+.video img{width:100%;height:100%;object-fit:cover;display:block}
+.video .play{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px;border-radius:50%;background:var(--berry);display:grid;place-items:center;transition:transform .15s}
+.video:hover .play{transform:scale(1.08)}
+.video .soon{position:absolute;inset:auto 0 12px;font-size:1.05rem}
+.cap{padding:8px 4px 2px;font-weight:700}
+
+.rsvp{color:#FFF6DC;padding-top:21vh}
+.rsvp .btn{margin-top:28px;background:var(--lamp);color:var(--ink);font-size:1.3rem;min-height:58px;padding:8px 34px}
+.rsvp .btn[aria-disabled]{background:none;color:inherit;padding:0;cursor:default}
+
+/* Navigation */
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;height:var(--nav);padding:0 8px env(safe-area-inset-bottom);display:flex;justify-content:center;color:#fff}
+nav a{flex:1;max-width:8.5rem;display:grid;place-items:center;text-decoration:none;font-weight:700;font-size:1.08rem}
+nav a span{padding:5px 10px;border-radius:99px}
+nav a[aria-current] span{background:#fff;color:var(--ink)}
+
+@media (min-width:800px){
+  body{font-size:1.3rem}
+  .slide>*{max-width:36rem}
+}
+/* Short screens (phone held sideways, small phones) */
+@media (max-height:600px){
+  :root{--hill:60px}
+  .slide{padding-top:20px}.rsvp{padding-top:120px}
+  #map{height:210px} h1{margin:12px 0}
+}
+@media (max-height:540px){.prop-tall{display:none}}
+</style>
+</head>
+<body>
+
+<div class="scene" aria-hidden="true">
+  <svg class="stars" id="stars" preserveAspectRatio="none"></svg>
+  <div class="orb" id="orb"></div>
+  <svg class="land b" id="landB" viewBox="0 0 3000 100" preserveAspectRatio="none"><path d="M0 48C200 0 420 10 640 44S1080 78 1300 40 1700 4 1960 36 2420 74 2640 34 2900 14 3000 26V101H0Z"/></svg>
+  <div class="props" id="props">
+    <!-- flower arch -->
+    <svg class="prop-tall" id="arch" viewBox="0 0 120 130" style="left:12.5%" data-sit=".86"></svg>
+    <!-- skyline -->
+    <svg id="city" viewBox="0 0 420 130" style="left:62.5%;height:clamp(110px,19vh,180px);max-width:25%" preserveAspectRatio="xMidYMax meet" data-sit=".62" fill="#A23A5E">
+      <path d="M0 130V74h34V56l18-16 18 16v74zM76 130V44h12V30h22v14h12v86zM128 130V84h40v46zM174 130V60c0-20 12-28 24-40V6h4v14c12 12 24 20 24 40v70zM232 130V78h36v52zM274 130V36h30v94zM310 130V66l22-18 22 18v64zM360 130V86h60v44z"/>
+      <path fill="#FFE2A0" d="M46 66h12v14H46zM94 54h10v14H94zM94 80h10v14H94zM140 96h10v14h-10zM194 66h12v20h-12zM284 48h10v12h-10zM284 72h10v12h-10zM326 74h12v14h-12zM244 90h10v12h-10zM380 98h12v12h-12z"/>
+    </svg>
+    <!-- marquee -->
+    <svg class="prop-tall" viewBox="0 0 260 130" style="left:87.5%;height:clamp(115px,20vh,200px)" data-sit=".78">
+      <path fill="#FFE9A8" d="M30 62h200v68H30z"/><path fill="#F2B84B" d="M114 130V86c0-20 32-20 32 0v44z"/>
+      <path fill="#fff" d="M130 6C112 40 60 56 14 62c0 14 23 14 23 0 0 14 23 14 23 0 0 14 23 14 23 0 0 14 23 14 23 0 0 14 24 14 24 0 0 14 24 14 24 0 0 14 23 14 23 0 0 14 23 14 23 0 0 14 23 14 23 0 0 14 23 14 23 0C200 56 148 40 130 6z"/>
+      <path fill="#D92F5E" d="M129 8V-10l20 6-18 7v5z"/>
+    </svg>
+  </div>
+  <svg class="land f" id="landF" viewBox="0 0 4000 100" preserveAspectRatio="none"><path d="M0 40C180 16 340 6 520 8S900 52 1120 54 1460 40 1700 40 2060 20 2300 18 2700 18 2900 30 3300 10 3520 8 3860 20 4000 34V101H0Z"/></svg>
+</div>
+
+<main class="track" id="track" tabindex="-1">
+  <section class="slide invite" id="invitation" aria-label="Invitation">
+    <p class="lead" data-t="invite"></p>
+    <h1 id="names"><span data-t="name1"></span><span class="amp">&amp;</span><span data-t="name2"></span></h1>
+    <p class="when" data-t="date"></p>
+    <p id="time" data-t="time"></p>
+  </section>
+
+  <section class="slide" id="venue" aria-label="Venue">
+    <h2 data-t="venue"></h2>
+    <p data-t="address"></p>
+    <div class="frame"><div id="map"><div class="mapfail">The map needs an internet connection. The directions button below works without it.</div></div></div>
+    <div class="actions">
+      <a class="btn" id="dir" target="_blank" rel="noopener">Get directions</a>
+      <button class="btn plain" id="mapmove" type="button" aria-pressed="false">Move the map</button>
+    </div>
+  </section>
+
+  <section class="slide" id="visit" aria-label="Visit the city">
+    <h2>See <span data-t="city"></span> with us</h2>
+    <p data-t="cityText"></p>
+    <div class="frame">
+      <a class="video" id="video" target="_blank" rel="noopener">
+        <span class="play"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path fill="#fff" d="M4 2l20 12L4 26z"/></svg></span>
+      </a>
+      <p class="cap" id="cap"></p>
+    </div>
+  </section>
+
+  <section class="slide rsvp" id="rsvp" aria-label="RSVP">
+    <h2>Will you be there?</h2>
+    <p data-t="rsvpText"></p>
+    <a class="btn" id="form" target="_blank" rel="noopener">Open the RSVP form</a>
+  </section>
+</main>
+
+<nav aria-label="Screens">
+  <a href="#invitation"><span>Invitation</span></a>
+  <a href="#venue"><span>Venue</span></a>
+  <a href="#visit"><span>City</span></a>
+  <a href="#rsvp"><span>RSVP</span></a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id), W = WEDDING;
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = W[e.dataset.t]);
+
+/* Names: as large as the screen allows, whatever their length */
+function fitNames(){
+  const h = $('names'); h.style.fontSize = '100px';
+  const widest = Math.max(...[...h.children].map(s => { s.style.display='inline-block'; const w = s.offsetWidth; s.style.display=''; return w; }));
+  h.style.fontSize = Math.min((innerWidth - 48) / widest * 100, innerHeight * .15, 160) + 'px';
+}
+
+/* Scene drawings */
+(() => {
+  let s = ''; let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 90; i++){
+    const x = rnd()*100, y = rnd()*100;
+    if (y > 26 && y < 76 && x > 5 && x < 95) continue; // keep stars off the words
+    s += `<circle cx="${x}%" cy="${y}%" r="${.7 + rnd()*1.3}" fill="#FFF6DC"/>`;
+  }
+  $('stars').innerHTML = s;
+  let a = '<path d="M20 130V58a40 40 0 0 1 80 0v72" fill="none" stroke="#fff" stroke-width="5"/>';
+  const c = ['#D92F5E','#fff','#F7A93B','#F06C8B','#2F7A68'];
+  for (let i = 0; i <= 26; i++){
+    const t = Math.PI * (1.12 - i/26*1.24), j = i % 2 ? 3 : -3;
+    a += `<circle cx="${60 + (40+j)*Math.cos(t)}" cy="${58 - (40+j)*Math.sin(t)}" r="${5 + i*7%4}" fill="${c[i*3%5]}"/>`;
+  }
+  $('arch').innerHTML = a;
+})();
+
+/* Time of day follows the swipe: morning, midday, sunset, night */
+const DAY = [
+  {sky:'#F8C6CF', back:'#8FC1A9', front:'#2F7A68', orb:'#FFE7DC', x:.5, y:.40},
+  {sky:'#A6DBE6', back:'#8CCB8E', front:'#2E7D55', orb:'#FFF3B8', x:.8, y:.08},
+  {sky:'#F9B455', back:'#D9705A', front:'#7A2C56', orb:'#FFDB8A', x:.5, y:.56},
+  {sky:'#29265F', back:'#3B3C82', front:'#171642', orb:'#FFF1C4', x:.78, y:.11}
+];
+const rgb = h => [1,3,5].map(i => parseInt(h.substr(i,2),16));
+const mix = (a,b,t) => 'rgb(' + rgb(a).map((v,i) => Math.round(v + (rgb(b)[i]-v)*t)) + ')';
+const track = $('track'), links = [...document.querySelectorAll('nav a')], slides = [...track.children];
+let current = -1;
+function paint(){
+  const w = track.clientWidth, h = innerHeight, p = Math.max(0, Math.min(3, track.scrollLeft / w));
+  const i = Math.min(2, Math.floor(p)), t = p - i, A = DAY[i], B = DAY[i+1], st = document.documentElement.style;
+  for (const k of ['sky','back','front']) st.setProperty('--'+k, mix(A[k], B[k], t));
+  const orb = $('orb'), size = orb.offsetWidth, night = Math.max(0, p - 2);
+  // the setting sun sinks behind the hills, then the moon comes up
+  const sink = i === 2 ? Math.sin(t * Math.PI) * .75 : 0;
+  orb.style.background = mix(A.orb, B.orb, t);
+  orb.style.transform = `translate(${(A.x+(B.x-A.x)*t)*w - size/2}px,${(A.y+(B.y-A.y)*t+sink)*h - size/2}px) scale(${1 - night*.66})`;
+  $('stars').style.opacity = night;
+  $('landF').style.transform = $('props').style.transform = `translateX(${-p*w}px)`;
+  $('landB').style.transform = `translateX(${-p*w*.62}px)`;
+  const n = Math.round(p);
+  if (n !== current){
+    current = n;
+    links.forEach((l,k) => k === n ? l.setAttribute('aria-current','true') : l.removeAttribute('aria-current'));
+    document.querySelector('meta[name=theme-color]').content = DAY[n].sky;
+  }
+}
+/* Stand the drawings on the hills */
+function plant(){
+  const land = $('landF').getBoundingClientRect().height;
+  document.querySelectorAll('.props svg').forEach(s => s.style.bottom = land * s.dataset.sit + 'px');
+  // the arch fills whatever room is left under the date
+  const room = innerHeight - land * .86 - $('time').offsetTop - $('time').offsetHeight - 26;
+  $('arch').style.height = Math.min(room, 210) + 'px';
+  $('arch').style.display = room < 70 ? 'none' : '';
+}
+let queued = false;
+track.addEventListener('scroll', () => { if (!queued){ queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }, {passive:true});
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const go = n => track.scrollTo({left: Math.max(0, Math.min(3, n)) * track.clientWidth, behavior: calm.matches ? 'auto' : 'smooth'});
+links.forEach((l,n) => l.addEventListener('click', e => { e.preventDefault(); go(n); }));
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('#map')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); go(current+1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); go(current-1); }
+});
+function layout(){ const n = Math.max(0, current); fitNames(); plant(); track.scrollTo({left: n*track.clientWidth, behavior:'instant'}); paint(); }
+addEventListener('resize', layout);
+const start = slides.findIndex(s => '#'+s.id === location.hash);
+if (start > 0) current = start;
+layout();
+if (document.fonts) document.fonts.ready.then(() => { fitNames(); plant(); });
+
+/* Map: OpenStreetMap */
+const spot = [W.latitude, W.longitude];
+$('dir').href = `https://www.google.com/maps/dir/?api=1&destination=${spot}`;
+if (window.L){
+  $('map').textContent = '';
+  const touch = !matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const map = L.map('map', {scrollWheelZoom:false, dragging:!touch}).setView(spot, 15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  L.marker(spot, {alt:W.venue, icon:L.divIcon({className:'pin', iconSize:[44,54], iconAnchor:[22,54],
+    html:'<svg width="44" height="54" viewBox="0 0 44 54"><path fill="currentColor" stroke="#fff" stroke-width="2" d="M22 52C10 36 2 29 2 19a20 18 0 0 1 40 0c0 10-8 17-20 33z"/><path fill="#fff" d="M22 30c-7-5-10-8-10-12a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 12z"/></svg>'})}).addTo(map);
+  /* On phones a swipe changes screen, so moving the map is a choice */
+  $('mapmove').addEventListener('click', e => {
+    const on = !map.dragging.enabled();
+    map.dragging[on ? 'enable' : 'disable']();
+    e.target.setAttribute('aria-pressed', on);
+    e.target.textContent = on ? 'Done moving' : 'Move the map';
+  });
+} else $('mapmove').hidden = true;
+
+/* YouTube thumbnail */
+const vid = (W.youtubeLink.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1], v = $('video');
+if (vid){
+  v.href = W.youtubeLink;
+  v.setAttribute('aria-label', `Watch the ${W.city} video on YouTube`);
+  $('cap').textContent = 'Watch on YouTube';
+  const img = new Image(); img.alt = '';
+  const small = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+  img.onload = () => { if (img.naturalWidth <= 120 && img.src !== small) img.src = small; };
+  img.onerror = () => { if (img.src !== small) img.src = small; else img.remove(); };
+  img.src = `https://i.ytimg.com/vi/${vid}/maxresdefault.jpg`;
+  v.prepend(img);
+} else $('cap').textContent = 'Video coming soon';
+
+/* RSVP */
+const f = $('form');
+if (W.googleFormLink) f.href = W.googleFormLink;
+else { f.textContent = 'The RSVP form opens soon'; f.setAttribute('aria-disabled','true'); }
+</script>
+</body>
+</html>
